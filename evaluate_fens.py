@@ -10,7 +10,7 @@ Usage:
 import argparse
 import sys
 
-from export_perspective import load_v2
+from export_perspective import load
 from nn.encode import encode_fens
 from nn.quantise import quantised_evaluate
 
@@ -24,7 +24,7 @@ def main():
     fens = args.fens or [line.strip() for line in sys.stdin if line.strip()]
     if not fens:
         return
-    scores = quantised_evaluate(load_v2(args.weights), encode_fens(fens))
+    scores = quantised_evaluate(load(args.weights), encode_fens(fens))
     for fen, score in zip(fens, scores):
         print(f"{fen}\t{score}")
 
