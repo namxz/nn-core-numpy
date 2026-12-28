@@ -6,6 +6,9 @@ __pycache__/
 # Training data & outputs (too large for git)
 data/*.csv
 data/*.zip
+data/*.parquet
+data/*.npy
+data/prepared/
 *.npz
 weights.bin
 
