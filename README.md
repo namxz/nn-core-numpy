@@ -1,7 +1,7 @@
 # nn-core-numpy
 
 > NumPy-only neural network trained to evaluate chess positions from the side-to-move's perspective.
-> Weights are exported to `weights.bin` and loaded at runtime by [chess-nn-eval](https://github.com/kymahns/chess-nn-eval).
+> Weights are exported to `weights.bin` and loaded at runtime by [chess-nn-eval](https://github.com/namxz/chess-nn-eval).
 
 ---
 
@@ -55,6 +55,42 @@ python export_weights.py --checkpoint model.npz --output weights.bin
 ```
 
 Copy `weights.bin` to the same directory as `chess_nn_eval.exe`.
+
+---
+
+## Perspective network (weights version 2)
+
+A second, larger network for tens of millions of positions: both sides' views
+share one 768 x 256 input layer, the two accumulators pass through a squared
+clipped ReLU into one output. Backpropagation is written by hand; the same code
+runs on NumPy, or on a CUDA GPU if [CuPy](https://cupy.dev) is installed.
+
+```
+output = [act(acc_us), act(acc_them)] @ W2 + b2     act(x) = clip(x, 0, 1)^2
+score  = output * 400                               centipawns, side to move
+loss   = mean((sigmoid(output) - sigmoid(cp / 400))^2)
+```
+
+Optional packages: `pip install pyarrow` (data preparation) and `pip install "cupy-cuda13x[ctk]"`
+(GPU training; pick the package for your CUDA version). `NN_BACKEND=numpy|cupy` forces a backend.
+
+```bash
+# 1. Parquet -> indices.npy, score.npy (quiet positions, side-to-move scores)
+#    Data: https://huggingface.co/datasets/Lichess/chess-position-evaluations (CC0)
+python prepare_data.py data/data_0000.parquet --out data/prepared
+
+# 2. Train; --resume continues from the checkpoint, --max-seconds bounds the run
+python train_perspective.py --data data/prepared --epochs 30
+python train_perspective.py --data data/prepared --resume
+
+# 3. Export for the engine, and print its integer scores for comparison
+python export_perspective.py --checkpoint perspective.npz --output weights.bin
+python evaluate_fens.py --weights weights.bin "<fen>"
+```
+
+Version 2 `weights.bin`, little-endian: `uint32` magic `0x4E4E4556`, `uint32` version 2,
+then `float32` W1 (768 x 256, row-major), b1 (256), W2 (512), b2 (1). The integer
+arithmetic the engine must reproduce is defined in [`nn/quantise.py`](nn/quantise.py).
 
 ---
 
