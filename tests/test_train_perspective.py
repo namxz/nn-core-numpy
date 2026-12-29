@@ -31,7 +31,7 @@ class TestTrainPerspective(unittest.TestCase):
         path = os.path.join(self.directory.name, name)
         args = trainer.build_parser().parse_args(
             ["--data", self.directory.name, "--checkpoint", path, "--backend", "numpy",
-             "--hidden", "8", "--batch-size", "64", "--chunk", "500", "--lr", "1e-2",
+             "--format", "2", "--hidden", "8", "--batch-size", "64", "--chunk", "500", "--lr", "1e-2",
              "--epochs", "3", *extra])
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
